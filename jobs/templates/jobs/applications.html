@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "My applications" %}{% endblock %}
+{% block content %}
+  <h1 class="h3">{% trans "My applications" %}</h1>
+  {% for a in page %}
+    <div class="card mb-2"><div class="card-body">
+      <h2 class="h6"><a href="{% url 'jobs:detail' a.vacancy.pk %}">{{ a.vacancy.title }}</a>
+        <span class="badge {% if a.status == 'OFFERED' or a.status == 'ACCEPTED' %}text-bg-success{% else %}text-bg-secondary{% endif %}">{{ a.get_status_display }}</span></h2>
+      <p class="mb-2">₹{{ a.vacancy.wage_amount }} {{ a.vacancy.get_wage_period_display|lower }} · {{ a.vacancy.requirement.project.district }} · {{ a.vacancy.start_date|date:"d M Y" }} – {{ a.vacancy.end_date|date:"d M Y" }}</p>
+      {% if a.status == "OFFERED" %}
+        <p>{% trans "Reply before" %} <strong>{{ a.offer_expires_at|date:"d M Y, H:i" }}</strong></p>
+        <div class="d-flex gap-2">
+          <form method="post" action="{% url 'jobs:accept' a.pk %}" onsubmit="return confirm('{% trans "Accept this job?" %}')">{% csrf_token %}<button class="btn btn-success btn-lg">{% trans "Accept" %}</button></form>
+          <form method="post" action="{% url 'jobs:decline' a.pk %}" onsubmit="return confirm('{% trans "Decline this offer?" %}')">{% csrf_token %}<button class="btn btn-outline-danger btn-lg">{% trans "Decline" %}</button></form>
+        </div>
+      {% elif a.status == "SUBMITTED" or a.status == "SHORTLISTED" %}
+        <form method="post" action="{% url 'jobs:withdraw' a.pk %}" onsubmit="return confirm('{% trans "Withdraw? You cannot apply again." %}')">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">{% trans "Withdraw" %}</button></form>
+      {% endif %}
+    </div></div>
+  {% empty %}<p>{% trans "You have not applied for a job yet." %} <a href="{% url 'jobs:browse' %}">{% trans "Find jobs" %}</a></p>{% endfor %}
+  {% include "_pages.html" %}
+{% endblock %}

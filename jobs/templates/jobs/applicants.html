@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Applicants" %}{% endblock %}
+{% block content %}
+  <h1 class="h3">{% trans "Applicants:" %} {{ vacancy.title }}</h1>
+  <p>{% trans "Openings taken or offered:" %} <strong>{{ held }} / {{ vacancy.openings }}</strong> · <a href="{% url 'jobs:detail' vacancy.pk %}">{% trans "Back to vacancy" %}</a></p>
+  <div class="mb-3 d-flex flex-wrap gap-2">
+    <a class="btn btn-sm {% if not status %}btn-success{% else %}btn-outline-success{% endif %}" href="?">{% trans "All" %}</a>
+    {% for value, label in statuses %}<a class="btn btn-sm {% if value == status %}btn-success{% else %}btn-outline-success{% endif %}" href="?status={{ value }}">{{ label }}</a>{% endfor %}
+  </div>
+  {% for p in people %}
+    <div class="card mb-3"><div class="card-body">
+      <h2 class="h6">{{ p.name }}{% if p.age is not None %}, {{ p.age }}{% endif %} <span class="badge text-bg-secondary">{{ p.status_label }}</span></h2>
+      <p class="mb-1">{% trans "Skills:" %} {% for s in p.skills %}{{ s.skill }}{% if s.experience_years is not None %} ({{ s.experience_years }} {% trans "years" %}){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+      <p class="mb-1">{% trans "Home state:" %} {{ p.home_state|default:"-" }} · {% trans "Now in:" %} {{ p.district|default:"-" }} · {% trans "Prefers:" %} {{ p.preferred_districts|join:", "|default:"-" }}</p>
+      {% if p.languages %}<p class="mb-1">{% trans "Languages:" %} {{ p.languages }}</p>{% endif %}
+      {% if p.qualifications %}<p class="mb-1">{% trans "Qualifications:" %} {{ p.qualifications }}</p>{% endif %}
+      {% for e in p.experiences %}<p class="mb-0 small">{{ e.job_title }}{% if e.employer %} · {{ e.employer }}{% endif %} · {{ e.start_date|date:"M Y" }} – {{ e.end_date|date:"M Y"|default:_("now") }}</p>{% endfor %}
+      {% if p.note %}<p class="mb-1 mt-2">“{{ p.note }}”</p>{% endif %}
+      {% if can_manage %}
+        <div class="d-flex flex-wrap gap-2 mt-2">
+          {% if p.status == "SUBMITTED" %}<form method="post" action="{% url 'jobs:shortlist' p.id %}">{% csrf_token %}<button class="btn btn-sm btn-outline-success">{% trans "Shortlist" %}</button></form>{% endif %}
+          {% if p.status == "SUBMITTED" or p.status == "SHORTLISTED" %}
+            {% if vacancy.status == "OPEN" %}<form method="post" action="{% url 'jobs:offer' p.id %}" onsubmit="return confirm('{% trans "Send a job offer?" %}')">{% csrf_token %}<button class="btn btn-sm btn-success">{% trans "Offer job" %}</button></form>{% endif %}
+            <form method="post" action="{% url 'jobs:reject' p.id %}" onsubmit="return confirm('{% trans "Reject this applicant?" %}')">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">{% trans "Reject" %}</button></form>
+          {% endif %}
+          {% if p.status == "OFFERED" %}
+            <span>{% trans "Reply due" %} {{ p.expires|date:"d M, H:i" }}</span>
+            <form method="post" action="{% url 'jobs:revoke' p.id %}" onsubmit="return confirm('{% trans "Take back this offer?" %}')">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">{% trans "Take back offer" %}</button></form>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div></div>
+  {% empty %}<p>{% trans "No applicants here." %}</p>{% endfor %}
+{% endblock %}

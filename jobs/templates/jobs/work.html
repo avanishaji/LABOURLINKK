@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "My work" %}{% endblock %}
+{% block content %}
+  <h1 class="h3">{% trans "My work" %}</h1>
+  {% for w in page %}
+    {% with job=w.job_application.vacancy %}{% with boss=job.contractor_application.contractor.user %}
+    <div class="card mb-2"><div class="card-body">
+      <h2 class="h6">{{ job.title }} <span class="badge text-bg-secondary">{{ w.get_status_display }}</span></h2>
+      <p class="mb-1">{{ w.start_date|date:"d M Y" }} – {{ w.end_date|date:"d M Y" }} · {{ job.requirement.project.district }}</p>
+      {% if w.status == "ACTIVE" %}<p class="mb-1"><strong>{% trans "Work address:" %}</strong> {{ job.requirement.project.address }}</p>{% endif %}
+      <p class="mb-0">{% trans "Contractor:" %} {{ boss.full_name }} · <a href="tel:{{ boss.mobile }}">{{ boss.mobile }}</a> {{ boss.email|default:"" }}</p>
+      {% if w.end_reason %}<p class="mb-0">{% trans "Reason:" %} {{ w.end_reason }}</p>{% endif %}
+    </div></div>
+    {% endwith %}{% endwith %}
+  {% empty %}<p>{% trans "No work yet. Accepted jobs appear here." %}</p>{% endfor %}
+  {% include "_pages.html" %}
+{% endblock %}

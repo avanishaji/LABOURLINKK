@@ -23,9 +23,22 @@
   <h2 class="h5">{% trans "Working conditions" %}</h2><p>{{ vacancy.conditions|linebreaksbr }}</p>
 
   {% if user.role == "MIGRANT" %}
-    <div class="alert alert-info">{% trans "Applying for jobs is coming next." %}</div>
+    {% if mine %}
+      <div class="alert alert-info">{% trans "Your application:" %} <strong>{{ mine.get_status_display }}</strong>. <a href="{% url 'jobs:applications' %}">{% trans "My applications" %}</a></div>
+    {% elif blocked %}
+      <div class="alert alert-warning">{{ blocked }}</div>
+    {% else %}
+      <form method="post" class="mb-3">{% csrf_token %}
+        <label class="form-label" for="note">{% trans "Note to the contractor (optional)" %}</label>
+        <textarea class="form-control mb-2" id="note" name="note" rows="3" maxlength="500"></textarea>
+        <button class="btn btn-success btn-lg">{% trans "Apply for this job" %}</button>
+      </form>
+    {% endif %}
     <a href="{% url 'jobs:browse' %}">{% trans "Back to jobs" %}</a>
-  {% elif can_manage %}
+  {% else %}
+    <p><a class="btn btn-success" href="{% url 'jobs:applicants' vacancy.pk %}">{% trans "View applicants" %}</a></p>
+  {% endif %}
+  {% if can_manage %}
     <div class="d-flex flex-wrap gap-2">
       {% if vacancy.status == "OPEN" %}
         <a class="btn btn-outline-secondary" href="{% url 'jobs:edit' vacancy.pk %}">{% trans "Edit" %}</a>

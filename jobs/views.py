@@ -12,8 +12,9 @@ from core.permissions import role_required
 from projects.models import ProjectRequirement
 
 from . import services
+from .applications import ApplicationError, apply_block_reason, apply_for_job, expire_offers
 from .forms import JobSearchForm, VacancyForm
-from .models import JobVacancy
+from .models import JobApplication, JobVacancy
 from .seats import committed_seats
 
 contractor_only = role_required(User.Role.CONTRACTOR)
@@ -59,19 +60,37 @@ def browse(request):
 @never_cache
 @role_required(User.Role.MIGRANT, User.Role.CONTRACTOR)
 def detail(request, pk):
+    context = {}
     if request.user.role == User.Role.MIGRANT:
-        jobs = services.available_vacancies()
+        expire_offers()
+        mine = JobApplication.objects.filter(vacancy_id=pk, migrant__user=request.user).first()
+        # A worker keeps access to a job they applied for, even after it closes.
+        jobs = JobVacancy.objects.all() if mine else services.available_vacancies()
+        vacancy = get_object_or_404(jobs.select_related(*RELATED), pk=pk)
+        context["mine"] = mine
+        if mine is None:
+            context["blocked"] = apply_block_reason(request.user, vacancy)
+            if request.method == "POST":
+                try:
+                    apply_for_job(user=request.user, vacancy_id=pk,
+                                  note=request.POST.get("note", "")[:500])
+                except ApplicationError as error:
+                    messages.error(request, str(error))
+                else:
+                    messages.success(request, _("Application sent."))
+                    return redirect("jobs:detail", pk=pk)
     else:
-        jobs = services.own_vacancies(request.user)
-    vacancy = get_object_or_404(jobs.select_related(*RELATED), pk=pk)
+        vacancy = get_object_or_404(
+            services.own_vacancies(request.user).select_related(*RELATED), pk=pk)
     project = vacancy.requirement.project
-    can_manage = (
-        request.user.role == User.Role.CONTRACTOR
+    context.update(
+        vacancy=vacancy,
+        project=project,
+        can_manage=request.user.role == User.Role.CONTRACTOR
         and project.status == "AWARDED"
-        and project.awarded_application_id == vacancy.contractor_application_id
+        and project.awarded_application_id == vacancy.contractor_application_id,
     )
-    return render(request, "jobs/detail.html",
-                  {"vacancy": vacancy, "project": project, "can_manage": can_manage})
+    return render(request, "jobs/detail.html", context)
 
 
 # ------------------------------------------------------------ contractor

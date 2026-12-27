@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Job applications" %}{% endblock %}
+{% block content %}
+  <h1 class="h3">{% trans "Job applications" %}</h1>
+  <ul class="list-group">
+    {% for a in page %}<li class="list-group-item">{{ a.migrant.user.full_name }} · {{ a.vacancy.title }} · {{ a.get_status_display }} · {{ a.created_at|date:"d M Y" }}</li>
+    {% empty %}<li class="list-group-item">{% trans "None yet." %}</li>{% endfor %}
+  </ul>
+  {% include "_pages.html" %}
+{% endblock %}

@@ -8,6 +8,8 @@ from django.views.decorators.cache import never_cache
 from accounts.models import User
 from accounts.services import get_profile, missing_for_job_application
 from core.permissions import role_required
+from jobs.models import JobApplication
+from jobs.seats import open_offer
 from verification.models import IdentificationDocument
 
 DASHBOARDS = {
@@ -31,7 +33,8 @@ def home(request):
 @role_required(User.Role.MIGRANT)
 def migrant(request):
     missing = missing_for_job_application(get_profile(request.user))
-    return render(request, "dashboard/migrant.html", {"missing": missing})
+    offers = JobApplication.objects.filter(open_offer(), migrant__user=request.user).count()
+    return render(request, "dashboard/migrant.html", {"missing": missing, "offers": offers})
 
 
 @never_cache

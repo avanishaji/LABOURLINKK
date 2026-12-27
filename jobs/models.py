@@ -51,3 +51,62 @@ class JobVacancy(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class JobApplication(models.Model):
+    class Status(models.TextChoices):
+        SUBMITTED = "SUBMITTED", "Submitted"
+        SHORTLISTED = "SHORTLISTED", "Shortlisted"
+        OFFERED = "OFFERED", "Offered"
+        ACCEPTED = "ACCEPTED", "Accepted"
+        DECLINED = "DECLINED", "Declined"
+        REJECTED = "REJECTED", "Rejected"
+        WITHDRAWN = "WITHDRAWN", "Withdrawn"
+        EXPIRED = "EXPIRED", "Expired"
+        CANCELLED = "CANCELLED", "Cancelled"
+
+    vacancy = models.ForeignKey(JobVacancy, on_delete=models.PROTECT, related_name="applications")
+    migrant = models.ForeignKey(
+        "accounts.MigrantProfile", on_delete=models.PROTECT, related_name="job_applications"
+    )
+    note = models.CharField(max_length=500, blank=True)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.SUBMITTED)
+    offered_at = models.DateTimeField(null=True, blank=True)
+    offer_expires_at = models.DateTimeField(null=True, blank=True)
+    responded_at = models.DateTimeField(null=True, blank=True)
+    decision_reason = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["vacancy", "migrant"], name="one_application_per_vacancy"
+            )
+        ]
+
+
+class WorkerSelection(models.Model):
+    """An engagement. Created only when the worker accepts an offer."""
+
+    class Status(models.TextChoices):
+        ACTIVE = "ACTIVE", "Active"
+        COMPLETED = "COMPLETED", "Completed"
+        TERMINATED = "TERMINATED", "Terminated"
+
+    job_application = models.OneToOneField(
+        JobApplication, on_delete=models.PROTECT, related_name="selection"
+    )
+    accepted_at = models.DateTimeField()
+    # Copied from the vacancy so that later edits do not rewrite history.
+    start_date = models.DateField()
+    end_date = models.DateField()
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.ACTIVE)
+    ended_on = models.DateField(null=True, blank=True)
+    end_reason = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-start_date", "-pk"]

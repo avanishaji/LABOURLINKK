@@ -1,19 +1,24 @@
 """Vacancy rules."""
 
 from django.db import transaction
+from django.db.models import Count, F
 from django.utils import timezone
 
 from accounts.models import User
 from projects.models import ContractorApplication, Project, ProjectRequirement
 
-from .models import JobVacancy
-from .seats import committed_seats, held_seats
+from .cascades import end_work
+from .models import JobVacancy, WorkerSelection
+from .seats import committed_seats, held_filter, held_seats
 
 Status = JobVacancy.Status
 FIELDS = (
     "title", "description", "openings", "wage_amount", "wage_period", "hours_per_day",
     "conditions", "accommodation", "food", "start_date", "end_date", "apply_by",
 )
+
+
+LOCKED_AFTER_APPLICATION = ("wage_amount", "wage_period", "start_date", "end_date", "apply_by")
 
 
 class JobError(Exception):
@@ -59,7 +64,7 @@ def _check(vacancy, project, *, apply_by_changed):
         raise JobError("The last date to apply cannot be in the past.")
     if vacancy.openings < 1:
         raise JobError("Enter at least 1 opening.")
-    if vacancy.openings < held_seats(vacancy):
+    if vacancy.pk and vacancy.openings < held_seats(vacancy):
         raise JobError("Openings cannot be fewer than the seats already held.")
 
     requirement = vacancy.requirement
@@ -106,6 +111,12 @@ def update_vacancy(*, user, vacancy_id, data):
     if vacancy.status != Status.OPEN:
         raise JobError("Only an open vacancy can be edited.")
     old_apply_by = vacancy.apply_by
+    # BR-19: after the first application, wage and dates are fixed.
+    if vacancy.applications.exists():
+        locked = [name for name in LOCKED_AFTER_APPLICATION
+                  if data[name] != getattr(vacancy, name)]
+        if locked:
+            raise JobError("Wage and dates cannot change after someone has applied.")
     for name in FIELDS:
         setattr(vacancy, name, data[name])
     _check(vacancy, project, apply_by_changed=vacancy.apply_by != old_apply_by)
@@ -132,6 +143,8 @@ def cancel_vacancy(*, user, vacancy_id):
         raise JobError("This vacancy is already cancelled.")
     vacancy.status = Status.CANCELLED
     vacancy.save()
+    end_work([vacancy.pk], engagement_status=WorkerSelection.Status.TERMINATED,
+             reason="The vacancy was cancelled")
     return vacancy
 
 
@@ -144,6 +157,8 @@ def close_project_vacancies(project):
     project_vacancies(project).filter(status=Status.OPEN).update(
         status=Status.CLOSED, updated_at=timezone.now()
     )
+    end_work(project_vacancies(project), engagement_status=WorkerSelection.Status.COMPLETED,
+             reason="The project was completed")
 
 
 def cancel_project_vacancies(project):
@@ -151,12 +166,17 @@ def cancel_project_vacancies(project):
     project_vacancies(project).exclude(status=Status.CANCELLED).update(
         status=Status.CANCELLED, updated_at=timezone.now()
     )
+    end_work(project_vacancies(project), engagement_status=WorkerSelection.Status.TERMINATED,
+             reason="The project or contract ended")
 
 
 def available_vacancies():
     """Vacancies a worker may see (BR-05, BR-17)."""
     active = User.AccountStatus.ACTIVE
-    return JobVacancy.objects.filter(
+    return JobVacancy.objects.annotate(
+        held=Count("applications", filter=held_filter("applications__"))
+    ).filter(
+        held__lt=F("openings"),  # full vacancies are not listed
         status=Status.OPEN,
         apply_by__gte=timezone.localdate(),
         requirement__project__status=Project.Status.AWARDED,

@@ -10,7 +10,8 @@ from accounts.models import User
 from accounts.services import get_profile
 from core.permissions import role_required
 from dashboard.services import client_ip
-from jobs.seats import committed_seats
+from jobs.applications import expire_offers
+from jobs.seats import committed_seats, workforce_counts
 
 from . import services
 from .forms import (
@@ -180,6 +181,9 @@ def detail(request, pk):
     if request.user.role == User.Role.OWNER:
         if project.owner.user_id != request.user.pk:
             return _not_found()
+        if project.status in ("AWARDED", "COMPLETED", "CANCELLED"):
+            expire_offers()
+            context["counts"] = [workforce_counts(r) for r in context["requirements"]]
         context.update(
             is_owner=True,
             can_edit=services.edit_mode(project) != "none",

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "My workers" %}{% endblock %}
+{% block content %}
+  <h1 class="h3">{% trans "My workers" %}</h1>
+  {% for w in page %}
+    {% with person=w.job_application.migrant.user %}
+    <div class="card mb-2"><div class="card-body">
+      <h2 class="h6">{{ person.full_name }} <span class="badge text-bg-secondary">{{ w.get_status_display }}</span></h2>
+      <p class="mb-1">{{ w.job_application.vacancy.title }} · {{ w.start_date|date:"d M Y" }} – {{ w.end_date|date:"d M Y" }}</p>
+      <p class="mb-2"><a href="tel:{{ person.mobile }}">{{ person.mobile }}</a> {{ person.email|default:"" }}</p>
+      {% if w.status == "ACTIVE" %}
+        <form class="d-inline" method="post" action="{% url 'jobs:complete' w.pk %}" onsubmit="return confirm('{% trans "Mark this work completed?" %}')">{% csrf_token %}<button class="btn btn-sm btn-success">{% trans "Completed" %}</button></form>
+        <form class="d-flex gap-2 mt-2" method="post" action="{% url 'jobs:terminate' w.pk %}" onsubmit="return confirm('{% trans "Terminate this work?" %}')">{% csrf_token %}
+          <input class="form-control form-control-sm" name="reason" required maxlength="500" aria-label="{% trans 'Reason' %}" placeholder="{% trans 'Reason' %}">
+          <button class="btn btn-sm btn-outline-danger">{% trans "Terminate" %}</button></form>
+      {% elif w.end_reason %}<p class="mb-0">{% trans "Reason:" %} {{ w.end_reason }}</p>{% endif %}
+    </div></div>
+    {% endwith %}
+  {% empty %}<p>{% trans "No workers yet." %}</p>{% endfor %}
+  {% include "_pages.html" %}
+{% endblock %}
