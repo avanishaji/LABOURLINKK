@@ -8,8 +8,10 @@ from django.views.decorators.cache import never_cache
 from accounts.models import User
 from accounts.services import get_profile, missing_for_job_application
 from core.permissions import role_required
-from jobs.models import JobApplication
+from feedback.models import Complaint
+from jobs.models import JobApplication, JobVacancy, WorkerSelection
 from jobs.seats import open_offer
+from projects.models import Project
 from verification.models import IdentificationDocument
 
 DASHBOARDS = {
@@ -55,4 +57,13 @@ def admin_home(request):
     people = User.objects.exclude(role=User.Role.ADMIN)
     counts = [(label, people.filter(role=value).count()) for value, label in User.Role.choices[:3]]
     pending = IdentificationDocument.objects.filter(status="PENDING", is_current=True).count()
-    return render(request, "dashboard/admin.html", {"counts": counts, "pending": pending})
+    counts += [
+        ("Pending documents", pending),
+        ("Projects", Project.objects.count()),
+        ("Vacancies", JobVacancy.objects.count()),
+        ("Active engagements", WorkerSelection.objects.filter(status="ACTIVE").count()),
+        ("Open complaints", Complaint.objects.filter(status__in=["OPEN", "UNDER_REVIEW"]).count()),
+        ("Deletion requests", people.filter(deletion_requested_at__isnull=False)
+         .exclude(full_name__startswith="Deleted user ").count()),
+    ]
+    return render(request, "dashboard/admin.html", {"counts": counts})

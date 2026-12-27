@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n ratings %}
 {% block title %}{{ project.name }}{% endblock %}
 {% block content %}
 <div class="row justify-content-center"><div class="col-lg-8">
@@ -35,6 +35,7 @@
           <h3 class="h6">{{ a.contractor.user.full_name }}{% if a.contractor.business_name %} · {{ a.contractor.business_name }}{% endif %}
             <span class="badge text-bg-secondary">{{ a.get_status_display }}</span></h3>
           <p class="mb-1">{% trans "Can bring:" %} {{ a.workforce_capacity }}{% if a.contractor.years_experience is not None %} · {% trans "Years of experience:" %} {{ a.contractor.years_experience }}{% endif %}{% if a.contractor.district %} · {{ a.contractor.district }}{% endif %}</p>
+          <p class="mb-1">{% trans "From owners" as lo %}{% rating_line a.contractor.user "OWNER" lo %} · {% trans "From workers" as lw %}{% rating_line a.contractor.user "MIGRANT" lw %}</p>
           <p class="mb-1">{{ a.proposal|linebreaksbr }}</p>
           {% if a.experience_note %}<p class="mb-1">{{ a.experience_note }}</p>{% endif %}
           {% if a.contractor.description %}<p class="mb-1">{{ a.contractor.description }}</p>{% endif %}
@@ -55,6 +56,7 @@
       </form>
     {% endif %}
   {% elif mine %}
+    <p>{% trans "Owner rating from contractors" as lc %}{% rating_line project.owner.user "CONTRACTOR" lc %}</p>
     <div class="alert alert-info">{% trans "Your application:" %} <strong>{{ mine.get_status_display }}</strong></div>
     {% if mine.status == "SELECTED" %}
       <p>{% trans "Owner contact:" %} {{ project.owner.user.full_name }} · {{ project.owner.user.mobile }} {{ project.owner.user.email|default:"" }}</p>

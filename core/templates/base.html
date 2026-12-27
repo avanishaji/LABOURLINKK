@@ -19,6 +19,7 @@
           {% if user.is_authenticated %}
             <a class="btn btn-link" href="{% url 'dashboard:home' %}">{% trans "Dashboard" %}</a>
             <a class="btn btn-link" href="{% url 'notifications:inbox' %}">{% trans "Notifications" %}{% if unread_count %} <span class="badge text-bg-danger">{{ unread_count }}</span>{% endif %}</a>
+            {% if user.role != "ADMIN" %}<a class="btn btn-link" href="{% url 'feedback:mine' %}">{% trans "Ratings and complaints" %}</a>{% endif %}
             <a class="btn btn-link" href="{% url 'accounts:password' %}">{% trans "Password" %}</a>
             <span>{{ user.full_name }}</span>
             <form method="post" action="{% url 'accounts:logout' %}">

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n ratings %}
 {% block title %}{% trans "Applicants" %}{% endblock %}
 {% block content %}
   <h1 class="h3">{% trans "Applicants:" %} {{ vacancy.title }}</h1>
@@ -11,6 +11,7 @@
   {% for p in people %}
     <div class="card mb-3"><div class="card-body">
       <h2 class="h6">{{ p.name }}{% if p.age is not None %}, {{ p.age }}{% endif %} <span class="badge text-bg-secondary">{{ p.status_label }}</span></h2>
+      <p class="mb-1">{% trans "Rating from contractors" as lc %}{% rating_line p.account "CONTRACTOR" lc %}</p>
       <p class="mb-1">{% trans "Skills:" %} {% for s in p.skills %}{{ s.skill }}{% if s.experience_years is not None %} ({{ s.experience_years }} {% trans "years" %}){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
       <p class="mb-1">{% trans "Home state:" %} {{ p.home_state|default:"-" }} · {% trans "Now in:" %} {{ p.district|default:"-" }} · {% trans "Prefers:" %} {{ p.preferred_districts|join:", "|default:"-" }}</p>
       {% if p.languages %}<p class="mb-1">{% trans "Languages:" %} {{ p.languages }}</p>{% endif %}

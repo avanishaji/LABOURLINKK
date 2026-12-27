@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Deletion requests" %}{% endblock %}
+{% block content %}
+  <h1 class="h3">{% trans "Deletion requests" %}</h1>
+  {% for person, reasons in rows %}
+    <div class="card mb-2"><div class="card-body">
+      <h2 class="h6">{{ person.full_name }} · {{ person.get_role_display }} · {{ person.deletion_requested_at|date:"d M Y" }}</h2>
+      {% if reasons %}
+        <div class="text-danger">{% trans "Waiting:" %} {{ reasons|join:" " }}</div>
+      {% else %}
+        <form method="post" action="{% url 'dashboard:process_deletion' person.pk %}" onsubmit="return confirm('{% trans "Delete this account? This cannot be undone." %}')">{% csrf_token %}
+          <button class="btn btn-danger">{% trans "Delete account" %}</button></form>
+      {% endif %}
+    </div></div>
+  {% empty %}<p>{% trans "No requests." %}</p>{% endfor %}
+{% endblock %}

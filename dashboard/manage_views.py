@@ -6,11 +6,13 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_POST
 
 from accounts.models import User
 from accounts.services import get_profile
 from core.permissions import role_required
 
+from .deletion import blockers, process_deletion
 from .forms import StatusForm, TemporaryPasswordForm
 from .models import AdminActivity
 from .services import (
@@ -90,3 +92,25 @@ def activity(request):
     page = Paginator(AdminActivity.objects.select_related("admin"), 20).get_page(
         request.GET.get("page"))
     return render(request, "dashboard/activity.html", {"page": page})
+
+
+@never_cache
+@admin_only
+def deletions(request):
+    waiting = public_accounts().filter(deletion_requested_at__isnull=False).exclude(
+        full_name__startswith="Deleted user ").order_by("deletion_requested_at")
+    rows = [(person, blockers(person)) for person in waiting]
+    return render(request, "dashboard/deletions.html", {"rows": rows})
+
+
+@require_POST
+@admin_only
+def process(request, pk):
+    get_object_or_404(public_accounts(), pk=pk)
+    try:
+        process_deletion(admin=request.user, user_id=pk, ip=client_ip(request))
+    except AdminActionError as error:
+        messages.error(request, str(error))
+    else:
+        messages.success(request, _("The account was deleted."))
+    return redirect("dashboard:deletions")

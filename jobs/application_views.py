@@ -50,6 +50,7 @@ def applicant_view(application):
         "note": application.note,
         "expires": application.offer_expires_at,
         "name": profile.user.full_name,
+        "account": profile.user,  # used only to show the rating
         "age": age_on(profile.date_of_birth, timezone.localdate()),
         "home_state": profile.home_state,
         "district": profile.current_district,

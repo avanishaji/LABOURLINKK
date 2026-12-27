@@ -8,7 +8,11 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_POST
 
+from core.permissions import role_required
+from dashboard.deletion import request_deletion
+
 from .forms import ChangePasswordForm, LoginForm, RegistrationForm
+from .models import User
 from .services import RegistrationError, register_user
 
 BACKEND = "accounts.backends.LockoutBackend"
@@ -86,3 +90,17 @@ def change_password(request):
             messages.success(request, _("Your password has been changed."))
             return redirect("dashboard:home")
     return render(request, "accounts/password.html", {"form": form})
+
+
+@sensitive_post_parameters("password")
+@never_cache
+@role_required(User.Role.MIGRANT, User.Role.CONTRACTOR, User.Role.OWNER)
+def delete_account(request):
+    error = ""
+    if request.method == "POST":
+        if request.user.check_password(request.POST.get("password", "")):
+            request_deletion(request.user)
+            messages.success(request, _("Your request has been sent to the administrator."))
+            return redirect("accounts:delete")
+        error = _("The password is not correct.")
+    return render(request, "accounts/delete.html", {"error": error})

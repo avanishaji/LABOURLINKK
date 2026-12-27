@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Ratings and complaints" %}{% endblock %}
+{% block content %}
+  <h1 class="h3">{% trans "Ratings and complaints" %}</h1>
+  <p>{% trans "You can rate after work or a project is completed." %}</p>
+  <ul class="list-group mb-4">
+    {% for row in rows %}
+      <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span><strong>{{ row.title }}</strong> · {{ row.person }}</span>
+        <span class="d-flex gap-2">
+          {% if row.rate %}<a class="btn btn-sm btn-success" href="{% url 'feedback:rate' row.rate.0 row.rate.1 %}">{% trans "Rate" %}</a>{% endif %}
+          <a class="btn btn-sm btn-outline-danger" href="{% url 'feedback:complain' row.complain.0 row.complain.1 %}">{% trans "Complain" %}</a>
+        </span>
+      </li>
+    {% empty %}<li class="list-group-item">{% trans "Nothing to rate or complain about yet." %}</li>{% endfor %}
+  </ul>
+  <h2 class="h5">{% trans "Ratings you received" %}</h2>
+  <ul>{% for r in received %}<li>{{ r.score }} ★ {% if r.comment and not r.is_hidden %}· {{ r.comment }}{% endif %}</li>{% empty %}<li>{% trans "None yet" %}</li>{% endfor %}</ul>
+  <h2 class="h5">{% trans "Your complaints" %}</h2>
+  <ul>{% for c in made %}<li>{{ c.get_category_display }} · {{ c.against.full_name }} · <strong>{{ c.get_status_display }}</strong>{% if c.resolution_note %} · {{ c.resolution_note }}{% endif %}</li>{% empty %}<li>{% trans "None" %}</li>{% endfor %}</ul>
+  <h2 class="h5">{% trans "Complaints about you" %}</h2>
+  <ul>{% for c in against_me %}<li>{{ c.get_category_display }} · <strong>{{ c.get_status_display }}</strong></li>{% empty %}<li>{% trans "None" %}</li>{% endfor %}</ul>
+{% endblock %}

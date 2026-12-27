@@ -13,4 +13,6 @@ urlpatterns = [
     path("users/", manage_views.users, name="users"),
     path("users/<int:pk>/", manage_views.user_detail, name="user"),
     path("activity/", manage_views.activity, name="activity"),
+    path("deletions/", manage_views.deletions, name="deletions"),
+    path("deletions/<int:pk>/", manage_views.process, name="process_deletion"),
 ]

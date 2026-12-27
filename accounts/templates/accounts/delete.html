@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Delete my account" %}{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-md-7 col-lg-5">
+  <h1 class="h3">{% trans "Delete my account" %}</h1>
+  {% if user.deletion_requested_at %}
+    <div class="alert alert-info">{% trans "You asked for deletion on" %} {{ user.deletion_requested_at|date:"d M Y" }}. {% trans "The administrator will process it after any active work or awarded project ends." %}</div>
+  {% else %}
+    <p>{% trans "Your documents and personal details will be removed and you will not be able to log in. Records of past work stay without your name." %}</p>
+    {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+    <form method="post" onsubmit="return confirm('{% trans "Ask to delete your account?" %}')">{% csrf_token %}
+      <label class="form-label" for="password">{% trans "Your password" %}</label>
+      <input class="form-control mb-3" type="password" id="password" name="password" required autocomplete="current-password">
+      <button class="btn btn-danger">{% trans "Request deletion" %}</button>
+    </form>
+  {% endif %}
+</div></div>
+{% endblock %}

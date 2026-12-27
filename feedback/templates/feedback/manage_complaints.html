@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Complaints" %}{% endblock %}
+{% block content %}
+  <h1 class="h3">{% trans "Complaints" %}</h1>
+  <div class="list-group">
+    {% for c in page %}<a class="list-group-item list-group-item-action" href="{% url 'feedback:manage_complaint' c.pk %}">{{ c.get_category_display }} · {{ c.complainant.full_name }} → {{ c.against.full_name }} · <strong>{{ c.get_status_display }}</strong> · {{ c.created_at|date:"d M Y" }}</a>
+    {% empty %}<p>{% trans "No complaints." %}</p>{% endfor %}
+  </div>
+  {% include "_pages.html" %}
+{% endblock %}

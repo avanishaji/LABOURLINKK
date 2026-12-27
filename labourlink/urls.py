@@ -9,5 +9,6 @@ urlpatterns = [
     path("", include("verification.urls")),
     path("", include("projects.urls")),
     path("", include("jobs.urls")),
+    path("", include("feedback.urls")),
     path("", include("core.urls")),
 ]

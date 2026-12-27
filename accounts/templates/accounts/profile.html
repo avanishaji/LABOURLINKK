@@ -11,5 +11,6 @@
     {% include "accounts/_fields.html" with form=profile_form %}
     <button class="btn btn-success" type="submit">{% trans "Save profile" %}</button>
   </form>
+  <p class="mt-4"><a class="text-danger" href="{% url 'accounts:delete' %}">{% trans "Delete my account" %}</a></p>
 </div></div>
 {% endblock %}

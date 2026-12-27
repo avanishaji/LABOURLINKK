@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Ratings" %}{% endblock %}
+{% block content %}
+  <h1 class="h3">{% trans "Ratings" %}</h1>
+  {% for r in page %}
+    <div class="card mb-2"><div class="card-body">
+      <p class="mb-1">{{ r.rater.full_name }} → {{ r.ratee.full_name }} · {{ r.score }} ★</p>
+      {% if r.comment %}<p class="mb-1">{{ r.comment }}</p>{% endif %}
+      {% if r.is_hidden %}<span class="badge text-bg-warning">{% trans "Comment hidden:" %} {{ r.hidden_reason }}</span>
+      {% elif r.comment %}
+        <form class="d-flex gap-2" method="post" action="{% url 'feedback:hide' r.pk %}">{% csrf_token %}
+          <input class="form-control form-control-sm" name="reason" required aria-label="{% trans 'Reason' %}" placeholder="{% trans 'Reason' %}">
+          <button class="btn btn-sm btn-outline-danger">{% trans "Hide comment" %}</button></form>
+      {% endif %}
+    </div></div>
+  {% empty %}<p>{% trans "No ratings yet." %}</p>{% endfor %}
+  {% include "_pages.html" %}
+{% endblock %}
